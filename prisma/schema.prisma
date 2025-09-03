@@ -1,0 +1,56 @@
+// This is your Prisma schema file
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  username  String   @unique
+  password  String   // Will store hashed password
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relationship: One user can have many images
+  images    Image[]
+  
+  @@map("users")
+}
+
+model Image {
+  id           String   @id @default(cuid())
+  filename     String
+  originalUrl  String   // URL where original image is stored
+  mimeType     String   // image/jpeg, image/png, etc.
+  size         Int      // File size in bytes
+  width        Int?     // Image width in pixels
+  height       Int?     // Image height in pixels
+  uploadedAt   DateTime @default(now())
+  
+  // Foreign key to user
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // Relationship: One image can have many transformations
+  transformations ImageTransformation[]
+  
+  @@map("images")
+}
+
+model ImageTransformation {
+  id               String   @id @default(cuid())
+  transformedUrl   String   // URL where transformed image is stored
+  transformParams  Json     // Store transformation parameters as JSON
+  createdAt        DateTime @default(now())
+  
+  // Foreign key to image
+  imageId          String
+  image            Image    @relation(fields: [imageId], references: [id], onDelete: Cascade)
+  
+  @@map("image_transformations")
+}
